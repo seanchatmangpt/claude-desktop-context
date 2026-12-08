@@ -1,256 +1,192 @@
-# CDCS v8.0: Self-Healing Compound Intelligence System
+# claude-desktop-context (CDCS)
 
-**The Ultimate Context-Aware Autonomous Desktop Command System**
+`claude-desktop-context` is the Claude Desktop Context System (CDCS): a personal, macOS-oriented
+workspace of shell scripts, Python helpers, Makefile recipes and Markdown prompts that tries to keep
+context for Claude Code and Claude Desktop sessions across restarts. There is no package manifest
+(no `Cargo.toml`, `pyproject.toml` or root `package.json`); the system describes itself in
+`manifest.yaml` (`system-name: "Claude Desktop Context System (CDCS)"`, `version: "8.0.0"`), and the
+behaviour it wants Claude to follow lives in `CLAUDE.md` ("CDCS Auto-Boot Instructions for Claude Code
+with Latent Priming (v3.0)"). Its main idea is to compress session history into small
+"Sparse Priming Representation" (SPR) files under `spr_kernels/`, then reload those instead of whole
+transcripts. It is a single-user working directory that was committed as-is, not a library or product.
 
-A revolutionary self-healing compound intelligence system that orchestrates infinite agentic workflows with **guaranteed session continuity** and **26x performance optimization** across ANY project or domain.
+## What is in the tree
 
-## 🚀 Revolutionary v8.0 Breakthrough
+Paths below were checked against `git ls-tree -r --name-only HEAD` at commit a37868b213.
 
-CDCS v8.0 represents the pinnacle of context management with **bulletproof session continuity**, **autonomous healing**, and **predictive intelligence** that compounds every capability across unlimited parallel workflows.
+| Path | Contents |
+|------|----------|
+| `manifest.yaml` | CDCS self-description: file-operation chunk sizes, memory and pattern settings |
+| `CLAUDE.md` | Auto-boot protocol Claude Code is expected to run at session start |
+| `Makefile`, `Justfile` | Command entry points (see below) |
+| `spr_kernels/` | 9 `*.spr` kernels plus `MOBILE_SYSTEM_PROMPT.md`, `.active_kernel`, `.activation_log` |
+| `scripts/` | 54 files: session save/recover, SPR generate/validate, priority analysis, MCP test harnesses |
+| `innovations/` | 5 Python modules that apply WeaverGen's patterns to CDCS (see below) |
+| `automation/` | 50 files: autonomous loop, cron setup, Ollama helpers, OpenTelemetry collector configs |
+| `telemetry/` | 98 files: OTel libraries, trace-to-Mermaid visualizers, dashboards, generated trace diagrams |
+| `cron/` | `cdcs.crontab` plus hourly, daily and weekly schedule scripts |
+| `patterns/` | `current_patterns.yaml`, `grammar.yaml`, `template.yaml`, a JSON pattern cache |
+| `evolution/` | `lineage.md`, integrated and pending "mutation" notes |
+| `emergent-capabilities/`, `insights/` | Dated capability notes and generated analysis reports |
+| `commands/`, `hooks/`, `prompts/`, `protocols/` | Markdown command specs (`auto.md`, `cdcs/status.md`, `pattern/discover.md`) and hooks |
+| `docs/` | Setup notes for Claude Code MCP, semantic commands, `jira/` survey snapshots |
+| `nuxt/` | A `nuxt-cdcs-enhanced` Nuxt package with cucumber features and spec files (see below) |
+| `work/` | Per-project session notes (CLIAPI, WeaverGen) |
+| `SYSTEM_PROMPT_v*.md`, `CHECKPOINT_*.md`, `cdcs_v9.md` | Versioned system prompts and dated checkpoint notes |
 
-### Core Philosophy: Autonomous Intelligence + Guaranteed Continuity
-- **100% Session Recovery Rate** - Context continuity is NON-NEGOTIABLE
-- **Self-Healing Architecture** - Autonomous repair of corrupted system state
-- **Predictive Intelligence** - 85% accuracy context preloading
-- **Multi-Project Awareness** - Intelligent context switching across projects
-- **Infinite Agent Orchestration** - 10 parallel agents for compound impact
+Directory file counts above come from
+`git ls-tree -r --name-only HEAD -- <dir> | grep -vc '\.gitkeep$'` run per directory.
 
-## 📊 Performance Metrics (v8.0)
+Things the previous README listed that are not in the tree at HEAD:
 
-| Metric | Achievement | Impact |
-|--------|-------------|---------|
-| **Performance Multiplier** | 26x faster | 2600% improvement |
-| **Token Efficiency** | -87% usage | Massive cost reduction |
-| **Session Recovery** | 100% success | Zero context loss |
-| **Predictive Accuracy** | 85% preloading | Anticipates needs |
-| **Pattern Recognition** | +325% accuracy | Intelligent automation |
-| **Cache Hit Rate** | 85% O(1) access | Instant retrieval |
-| **Agent Orchestration** | 10 parallel | Compound exploration |
-| **Self-Healing Rate** | 95% auto-repair | Autonomous reliability |
+- `memory/` and `agents/` do not exist. `hooks/on_continue.md` and the `Makefile` reference
+  `memory/sessions/current.link`, but that path is not tracked; a root-level `current.link` is.
+- `web-ui/` and `semantic-chat-ui` are gitlinks (mode 160000, commits 4a77b9c2 and 7e9897eb0)
+  with no `.gitmodules`, so the `dev`, `build`, `lint` and `test` recipes find nothing to run there.
+- Eleven empty stray files sit at the root with names such as `B{Trace`, `C[Fix`, `K[Target:` and
+  a file whose name is `K\necho `, consistent with an accidental shell redirect. They are harmless.
+  The only other zero-size root blob is `.spr_disabled`, a named marker rather than a stray.
 
-## 🏗️ System Architecture (v8.0)
+## Commands
 
-```
-claude-desktop-context/
-├── 🧠 innovations/         # Self-healing intelligence modules
-│   ├── direct_session_parser.py      # SPR-independent parsing
-│   ├── dual_mode_recovery.py         # 5-mode fallback recovery
-│   ├── multi_agent_session_validator.py # Parallel validation
-│   ├── template_learner.py           # Pattern learning system
-│   └── innovation_integration.py     # Compound orchestration
-├── 🎯 memory/             # Guaranteed session persistence
-├── 🔮 patterns/           # O(1) pattern cache (100 ready)
-├── 🤖 agents/             # 10 parallel agent templates
-├── 🧬 evolution/          # Self-improvement tracking
-├── ⚡ automation/         # Autonomous loops + healing
-├── 📡 telemetry/          # Real-time system monitoring
-├── 🔧 scripts/            # Compound command system
-└── 📈 work/               # Multi-project intelligence
-```
+The `Makefile` (399 lines, `.DEFAULT_GOAL := help`) is the real command surface. Running `make` with
+no target prints each recipe that carries a `## description` (the `help` recipe greps for `## `);
+the eight `turbo-*` and `test-*` targets have no description and are omitted from that listing.
+The previous README named two targets that do **not** exist: `heal` and `infinite`. Targets that do
+exist and are worth knowing:
 
-## 🛡️ Self-Healing Capabilities (v8.0 Innovation)
+| Target | What it runs |
+|--------|--------------|
+| `status` | `scripts/health_check_spr.sh`, the active session link, SPR kernels, running dev servers |
+| `work` | `scripts/suggest_work_items_simple.sh` (falls back to `suggest_work_items.sh`) |
+| `save` | `scripts/save_session.sh` then `scripts/spr_generator.sh` |
+| `recover` | `scripts/recover_session_spr.sh` |
+| `spr` | `spr-generate` plus `spr-validate` |
+| `spr-status` | Lists `spr_kernels/*.spr` and prints `.activation_log` |
+| `spr-activate KERNEL=<name>` | `scripts/activate_spr.sh <name>` |
+| `analyze`, `predict`, `optimize` | `scripts/analyze_priorities.sh`, `predict_requirements.sh`, `optimize_token_usage.sh` |
+| `think` | `analyze` + `predict` + `work` |
+| `morning` | `status` + `work` |
+| `evening` | `save` + `spr` + `trace` |
+| `auto` | `automation/autonomous_loop.sh` |
+| `cron`, `cron-stop` | `automation/setup_cron.sh`, `automation/disable_cron.sh` |
+| `evolve`, `self-improve` | `scripts/evolve_sprs.sh`, `scripts/self_improvement.sh` |
+| `dashboard`, `check` | `telemetry/claude_dashboard.sh`; `make -s status` plus `telemetry/trace_monitor_quick.sh` |
+| `help` | Lists the described targets (the default goal) |
 
-### Autonomous Healing Architecture
-- **Context Recovery**: Auto-detect and repair corrupted session links
-- **State Management**: Monitor automation loop health with auto-restart
-- **Performance Optimization**: Self-tune based on operation entropy
-- **System Validation**: Continuous health monitoring with predictive alerts
+Most recipes swallow errors with `|| echo "... not available"`, so a quiet `status` run means the
+script ran, not that it passed. The `dev`, `build`, `lint` and `test` recipes shell out to the
+`pnpm` runner inside the two gitlink directories above and are no-ops in a fresh clone. The
+`Justfile` only forwards: its `dev`, `test` and `build` recipes call the same Makefile targets,
+`polish` maps to `lint`, and `ci` is `polish` then `test`.
 
-### Session Continuity Guarantee
-```bash
-# BULLETPROOF SESSION RECOVERY
-✅ 100% context recovery across all project types
-✅ Intelligent project detection and auto-switching  
-✅ 5-mode fallback recovery strategies
-✅ Auto-repair corrupted session state
-✅ Predictive context preloading (85% accuracy)
-```
+## Slash commands: what is actually present
 
-## 🎯 Command System (v8.0 Enhanced)
+The previous README presented `/continue`, `/scale`, `/infinite`, `/compound`, `/heal`, `/switch`,
+`/validate`, `/bootstrap`, `/prime`, `/patterns` and `/auto` as a working command system. At HEAD the
+`commands/` directory holds four command specs only: `auto.md`, `cdcs/status.md`, `pattern/discover.md`
+and `semantic_tree.md` (plus tree/setup helper scripts). `docs/claude-commands.md` titles its own
+list "Proposed Commands". `scripts/claude` and `scripts/claude_commands.py` implement an interactive
+prompt (`claude> `) that dispatches a 29-name registry of its own (`continue`, `spr`, `prime`,
+`validate`, `evolve`, ...), only `auto` and `patterns` of which also have a `commands/*.md` spec.
+Treat anything else in the older README as a design note, not a runnable command.
 
-### Core Compound Commands
-- **`/continue`** - **GUARANTEED** session recovery (never fails)
-- **`/scale`** - Deploy 1-10 parallel agents for infinite exploration
-- **`/infinite`** - Create self-improving loops with meta-prompting
-- **`/compound`** - Calculate ROI multiplication (30-50 hour savings)
-- **`/trace`** - Deep tool mastery at system prompt level
-- **`/evolve`** - Trigger >20% improvement mutations
+## Innovation modules (`innovations/`)
 
-### New v8.0 Intelligence Commands
-- **`/heal`** - Auto-repair corrupted session state and context
-- **`/switch [project]`** - Intelligent context switching between projects
-- **`/discover`** - Auto-discover and catalog active projects
-- **`/validate`** - Verify session continuity system health
-- **`/bootstrap`** - Initialize new project with full compound capabilities
+Five standalone Python modules that apply WeaverGen's patterns to CDCS (`innovations/README.md` is
+titled "WeaverGen Patterns Applied" and says they were "inspired by the successful patterns that
+unblocked WeaverGen"), carrying no third-party imports beyond the standard library in their headers:
 
-### SPR + Automation Integration
-- **`/prime`** - Predictive context loading (85% accuracy)
-- **`/patterns`** - O(1) pattern cache access (100 patterns ready)
-- **`/auto`** - Autonomous loop management with healing
-- **`/think`** - Meta-analysis with 26x performance optimization
+| Module | Lines | Docstring purpose |
+|--------|-------|-------------------|
+| `direct_session_parser.py` | 365 | Parse CDCS session files directly, without external dependencies |
+| `dual_mode_recovery.py` | 479 | Session recovery that works from partial or corrupted data |
+| `multi_agent_session_validator.py` | 466 | Validate session continuity with several specialist checks in parallel |
+| `template_learner.py` | 576 | Learn reusable templates from past sessions and commands |
+| `innovation_integration.py` | 447 | Run the four modules together and score their combined result |
 
-## 🚦 Quick Start
+Line counts are from `git show HEAD:innovations/<file> | wc -l`. They are scripts to read and adapt,
+not an installed package; there is no test file for them in the tree.
 
-### 1. Initialize System
-```bash
-git clone [repository-url]
-cd claude-desktop-context
-make morning  # Status + validation + predictive loading
-```
+## `nuxt/` package
 
-### 2. Verify Compound Capabilities
-```bash
-/validate     # Check system health
-/discover     # Auto-catalog projects
-/compound     # Calculate ROI potential
-```
+`nuxt/package.json` defines `nuxt-cdcs-enhanced` (version 1.0.0, private): a Nuxt 3 project that
+applies the SPR idea to Nuxt development, with eight kernels in `nuxt/spr_kernels/`, Gherkin features
+in `nuxt/features/`, and specs under `nuxt/test/`. Caveats before relying on it:
 
-### 3. Deploy Infinite Workflows
-```bash
-/scale 5      # Deploy 5 parallel agents
-/infinite     # Create self-improving loops
-/auto         # Enable autonomous operation
-```
+- Only 8 files exist in `nuxt/scripts/`, but `package.json` references 23 `node scripts/...` entries.
+  16 referenced scripts are absent, for example `analyze-nuxt-patterns.js`, `generate-nuxt-spr.js`,
+  `validate-nuxt-spr.js`, `health-check-nuxt.js` and `lighthouse-audit.js`, so the recipes that call
+  them fail. Present: `activate-nuxt-spr.js`, `benchmark-nuxt-performance.js`,
+  `enhanced-auto-predict.js`, `extract-nuxt-patterns.js`, `nuxt-development-loop.js`,
+  `nuxt-pattern-analyzer.js`, `predict-nuxt-needs.js`, `validate-coverage.js`.
+- There is no `nuxt.config.ts`, `app.vue` or `pages/` directory at HEAD, so `nuxt dev` has no
+  application to serve; the package is the automation layer only.
+- Absent-file list derived by extracting `scripts/*.js` names from `nuxt/package.json` and testing
+  each with `git cat-file -e HEAD:nuxt/<name>`.
 
-## 🎛️ Enhanced Makefile Integration (v8.0)
+## Automation, telemetry and cron
 
-```bash
-make morning     # Status + work + predictive loading + context validation
-make work        # AI-suggested priorities with intelligent project detection  
-make think       # Analyze + predict + compound assessment + healing check
-make infinite    # Deploy infinite agentic loop workflows
-make heal        # Auto-repair system state and session continuity
-make evening     # Save + SPR + evolution tracking + context anchoring
-```
+- `automation/` holds `autonomous_loop.sh`, `setup_cron.sh`/`disable_cron.sh`, Ollama helper scripts,
+  `requirements.txt` (numpy, psutil, networkx, scikit-learn), and `advanced_loops/` with a
+  self-healing loop, an OTel base agent and an intelligent cron scheduler.
+- `telemetry/` is the largest directory (98 files): `otel_lib*.sh` variants, Mermaid trace
+  visualizers, dashboards, and generated per-trace diagrams under `telemetry/diagrams/`.
+  Collector configs live in `telemetry/config/` and `automation/telemetry/`.
+- `cron/cdcs.crontab` plus `cron/schedules/{hourly,daily,weekly}` define the periodic jobs;
+  `cron/scripts/` holds the per-job helpers (entropy analyzer, memory monitor, context aggregator).
 
-## 🔬 Innovation Modules (Applied from WeaverGen)
+The `innovation_integration.py` module imports its siblings with relative imports
+(`from .direct_session_parser import ...`) and `innovations/` has no `__init__.py`, so it has to be
+run as a module from the repository root rather than as a loose script.
 
-### 1. Direct Session Parser
-- **Purpose**: Parse SPR files without dependencies
-- **Impact**: Direct session data extraction
-- **Lines**: 400+ lines of bulletproof parsing
+## Getting started
 
-### 2. Dual-Mode Recovery System  
-- **Purpose**: 5-mode fallback recovery strategies
-- **Impact**: 60% → 95% session recovery rate
-- **Intelligence**: Context reconstruction from multiple sources
+This is a personal workspace, so "install" means cloning into the path its scripts hard-code.
+`Makefile` sets `CDCS_HOME ?= /Users/sac/claude-desktop-context`, `scripts/claude` sets
+`CDCS_PATH="/Users/sac/claude-desktop-context"`, and `CLAUDE.md` gives the same absolute path. To use
+it somewhere else, expect to edit those three files plus the `hooks/*.md` and `scripts/*.sh` paths.
 
-### 3. Multi-Agent Session Validator
-- **Purpose**: 5 specialists validate sessions in parallel
-- **Impact**: Comprehensive quality checks with auto-repair
-- **Specialists**: Context, Health, Performance, Security, Evolution
+1. Clone to `/Users/sac/claude-desktop-context` (or adjust the paths above).
+2. Run `make` with no arguments to see the target list, then the `status` target to check kernels.
+3. Read `CLAUDE.md` for the boot protocol Claude Code is expected to follow, and
+   `docs/system-prompt-selection-guide.md` to choose among the `SYSTEM_PROMPT_v*.md` files.
+4. For the Python helpers in `automation/`, install `automation/requirements.txt`; the
+   `innovations/` modules need only the standard library.
+5. Claude Code MCP setup notes are in `docs/claude-code-mcp-setup.md` and
+   `docs/claude-mcp-corrected-setup.md`; the manual checklist is `docs/mcp-manual-test-checklist.md`.
+6. `docs/jira/` holds dated survey snapshots (`v26.9.19/000-survey.md`, `001-dirty-tree.md`,
+   `v26.11.16/migration-plan.md`, `v26.11.17/code-alignment.md`) that record known gaps.
 
-### 4. Template Learning System
-- **Purpose**: Learn workflow patterns from session history
-- **Impact**: Automated template generation and predictions
-- **Accuracy**: 85% command prediction from learned patterns
+The performance numbers in the previous README (26x, 100% recovery, 85% prediction accuracy) have no
+result file behind them in the tree. `CHECKPOINT_WEAVERGEN_GAPS_2025_06_30_EVENING.md` itself notes
+"26x optimization - No performance data"; `scripts/benchmark_spr_performance.sh` exists and times SPR
+operations, but no run log is tracked, so the numbers are not restated here. `manifest.yaml` still
+carries the same wording in its `description` field.
 
-### 5. Innovation Integration Suite
-- **Purpose**: Orchestrate all innovations for compound benefits
-- **Impact**: Synergy scoring and unified dashboards
-- **Result**: Exponential capability multiplication
+## Repository status
 
-## 🧬 Evolution History
+| Item | Value |
+|------|-------|
+| As-of commit | `a37868b213` (full: `a37868b213c438c304f8a12f73d30114cf5c462d`) |
+| Branch | `master` |
+| Remote | `https://github.com/seanchatmangpt/claude-desktop-context.git` |
+| Primary language | Shell: 21366 lines in `*.sh` via `git ls-files '*.sh' \| xargs wc -l \| tail -1` |
+| Active source lines | 40080 across `.sh` 21366, `.py` 10140, `.ts` 4420, `.js` 2648, `.yaml` 1398, `.yml` 108 |
+| Line-count command | `git ls-tree -r --name-only HEAD \| grep -E "\.<ext>$" \| while read -r f; do git show "HEAD:$f" \| wc -l; done \| awk '{s+=$1} END{print s}'` per extension |
+| Markdown lines (not in SLOC) | 15616 across 154 `.md` files |
+| Last commit | 2026-12-05T21:55:36-08:00, "chore: preserve in-flight work (sweep 2026-12-05)" |
+| README last changed | 2025-07-07T16:13:27-07:00 (`git log -1 --format=%cI -- README.md`) |
+| Commit count | 24 (`git log --format=%cI \| wc -l`) |
+| Status word | active |
 
-| Version | Breakthrough | Performance | Innovation |
-|---------|-------------|-------------|------------|
-| **v1.0** | File system foundation | 1x baseline | Basic persistence |
-| **v2.0** | Information-theoretic optimization | 16.7x improvement | Shannon entropy |
-| **v3.0** | SPR architecture + mobile hybrid | 20x improvement | Compression mastery |
-| **v6.0** | Compound impact integration | 24x improvement | Agent orchestration |
-| **v7.0** | Ultimate compound multiplication | 25x improvement | Meta-prompting |
-| **v7.1** | Guaranteed session continuity | 25.5x improvement | Context anchoring |
-| **v8.0** | **Self-healing autonomous intelligence** | **26x improvement** | **Bulletproof continuity** |
-
-## 🎯 Multi-Project Intelligence
-
-### Intelligent Workspace Detection
-```yaml
-Primary Development: /Users/sac/dev/cliapi (CLIAPI Rust implementation)
-CDCS System: /Users/sac/claude-desktop-context/
-WeaverGen: /Users/sac/dev/weavergen (BPMN orchestration)
-Active Projects: Auto-discovered from file patterns and git repos
-```
-
-### Context Switching Capabilities
-- Maintain separate session files per project
-- Intelligent context preloading based on file access patterns  
-- Cross-project dependency tracking
-- Automated project status synchronization
-
-## ⚡ Performance Optimizations
-
-### Information-Theoretic Foundation
-- **Shannon entropy analysis** for dynamic chunk sizing
-- **Compression ratios** of 15:1 average efficiency
-- **Pattern caching** with O(1) access to 100 ready patterns
-- **Predictive loading** with 85% accuracy for next 3 topics
-
-### Memory Architecture (8 Layers)
-```
-Level 1: Session Continuity State (Critical) - 100% reliability
-Level 2: SPR Compound Vectors (2.5KB) - Always loaded, 80% efficiency  
-Level 3: Pattern Cache (10KB) - 100 patterns, O(1) access
-Level 4: Predictive Context (50KB) - 85% accuracy preloading
-Level 5: Agent Templates (∞) - 10 parallel deployments ready
-Level 6: Evolution State (∞) - Mutation tracking and optimization
-Level 7: Automation Loops (∞) - Background autonomous operations
-Level 8: Project Intelligence (∞) - Multi-project context awareness
-```
-
-## 🛠️ Emergency Recovery (v8.0 Bulletproof)
-
-### Never Fail Protocols
-```bash
-make heal        # Comprehensive system state repair
-/heal           # Auto-repair corrupted session state  
-/validate       # Verify all system components
-/bootstrap      # Initialize new project with full capabilities
-```
-
-### Recovery Strategies
-- **Context Reconstruction**: Rebuild from file timestamps and git history
-- **Progressive Recovery**: Step-by-step confirmation with user input
-- **Intelligent Discovery**: Auto-find projects from workspace patterns
-- **State Validation**: Verify session continuity system health
-
-## 🏆 Success Metrics (v8.0 Ultimate Standard)
-
-### Engineering Impact
-- **Time Savings**: 30-50+ hours monthly (proven ROI)
-- **Session Continuity**: 100% successful context recovery
-- **Token Efficiency**: 87% reduction for equivalent tasks
-- **Agent Orchestration**: 10 parallel workflows maximum scale
-- **System Uptime**: 99.9% automation loop availability
-- **Healing Effectiveness**: Auto-repair 95% of detected issues
-
-### Intelligence Metrics  
-- **Pattern Recognition**: 325% accuracy improvement
-- **Cache Performance**: 85% hit rate with O(1) access
-- **Predictive Accuracy**: 85% for next 3 topic predictions
-- **Evolution Rate**: 1 >20% improvement per 100 exchanges
-- **Compound Multiplication**: 26x performance optimization
-
-## 🌟 What Makes CDCS v8.0 Revolutionary
-
-**This isn't just Claude with a file system - it's Claude with:**
-
-1. **Guaranteed Session Continuity** - 100% context recovery, zero failure tolerance
-2. **Self-Healing Intelligence** - Autonomous repair and system optimization
-3. **Predictive Context Loading** - 85% accuracy anticipation of user needs
-4. **Infinite Agent Orchestration** - 10 parallel agents for compound exploration
-5. **Multi-Project Intelligence** - Context-aware switching across unlimited projects
-6. **26x Performance Optimization** - Information-theoretic foundation
-7. **Autonomous Evolution** - Self-improving system with >20% gain mutations
-8. **Bulletproof Architecture** - Self-healing, self-correcting, self-optimizing
-
-## 🚀 Ready to Scale
-
-**CDCS v8.0 doesn't just manage context - it orchestrates armies of self-healing agents to explore infinite solution spaces with guaranteed continuity and 26x optimized performance across ANY domain.**
-
----
-
-*"From simple file management to autonomous intelligence orchestration - CDCS v8.0 represents the evolution of what's possible when context meets compound intelligence."*
-
-**License**: Designed for use with Claude, following Anthropic's usage guidelines.
-
+Evidence for the status word: the HEAD commit is dated 2026-12-05, three days before this README was
+drafted (2026-12-08), which falls inside the 30-day window for "active". The same rule applied to the
+README and the `innovations/` code would say dormant (last content change 2025-07-07). The 2026 commits
+are snapshots ("preserve in-flight work", "preserve(v26.11.16): migration snapshot") plus an August
+2026 docs merge that touched only `FORWARD_DEPLOYMENT.md`. The 2026-11-16 snapshot is not pure
+housekeeping: `git show --name-status d70d86a` lists 10 added, 35 deleted and 3 modified paths,
+deleting `automation/agents/*.py` (12 files), `agents/` and most of `memory/` (19 files) while adding
+root-level `owl_integration_v8_part1.py` and `owl_integration_v8_part2.py`, `Justfile` and the
+`docs/jira/` snapshots. So the recent activity is cleanup and new root-level experiments rather than
+work on the Makefile recipes.
